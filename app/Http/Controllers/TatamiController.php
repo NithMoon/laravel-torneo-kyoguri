@@ -7,6 +7,7 @@ use App\Models\Torneo;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
+use Illuminate\Validation\Rule;
 
 class TatamiController extends Controller
 {
@@ -24,14 +25,32 @@ class TatamiController extends Controller
 
     public function store(Request $request, Torneo $torneo): RedirectResponse
     {
-        $tatami = Tatami::create([
-            'torneo_id' => $torneo->id,
-            'nombre' => $request->nombre,
-            'numero' => $request->numero,
-            'estado' => $request->estado ?? 'activo',
+        // Validamos usando tus estados reales de la migración
+        $validated = $request->validate([
+            'nombre' => 'required|string|max:100',
+            'numero' => [
+                'required',
+                'integer',
+                'min:1',
+                // Valida que la combinación torneo_id y numero sea única
+                Rule::unique('tatamis')->where(function ($query) use ($torneo) {
+                    return $query->where('torneo_id', $torneo->id);
+                }),
+            ],
+            'estado' => 'required|string|in:activo,pausado,cerrado',
+        ], [
+            'numero.unique' => 'Este número de área ya está registrado en este torneo.',
         ]);
 
-        return redirect()->route('torneos.tatamis.index', $torneo)->with('success', 'Tatami creado.');
+        $tatami = Tatami::create([
+            'torneo_id' => $torneo->id,
+            'nombre'    => $validated['nombre'],
+            'numero'    => $validated['numero'],
+            'estado'    => $validated['estado'],
+        ]);
+
+        return redirect()->route('torneos.tatamis.index', $torneo)
+            ->with('success', 'Tatami creado correctamente.');
     }
 
     public function show(Tatami $tatami): View

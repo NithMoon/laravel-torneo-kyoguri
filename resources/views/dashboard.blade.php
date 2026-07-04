@@ -1,59 +1,127 @@
-<x-layouts.app>
-    <div class="flex h-full w-full flex-1 flex-col gap-6 rounded-xl">
-        <div class="grid gap-4 md:grid-cols-3">
-            <a href="{{ route('torneos.index') }}" class="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-indigo-400 hover:shadow-md dark:border-neutral-700 dark:bg-zinc-900">
-                <p class="text-sm font-medium text-neutral-500">Torneos</p>
-                <p class="mt-2 text-2xl font-semibold">Gestionar</p>
-                <p class="mt-2 text-sm text-neutral-500">Crear, abrir o cerrar inscripciones y generar brackets.</p>
+@extends('layouts.app')
+
+@section('title', 'Dashboard')
+@section('subtitle', 'Resumen general del sistema')
+
+@section('content')
+    <div class="space-y-8 animate-fade-in">
+        
+        {{-- Tarjetas de acceso rápido superiores --}}
+        <div class="grid gap-5 md:grid-cols-3">
+            
+            <a href="{{ route('torneos.index') }}" class="group relative rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:border-indigo-500/50 hover:shadow-md">
+                <flux:subheading class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Torneos</flux:subheading>
+                <flux:heading size="lg" class="mt-1 font-bold">Gestionar</flux:heading>
+                <flux:subheading class="mt-2 text-sm leading-relaxed">Crear, abrir o cerrar inscripciones y generar brackets de competencia.</flux:subheading>
+                <div class="absolute bottom-6 right-6 text-slate-300 dark:text-zinc-700 group-hover:text-indigo-500 transition-colors duration-300">
+                    <flux:icon.trophy class="h-6 w-6" />
+                </div>
             </a>
-            <a href="{{ route('pagos.index') }}" class="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-indigo-400 hover:shadow-md dark:border-neutral-700 dark:bg-zinc-900">
-                <p class="text-sm font-medium text-neutral-500">Pagos</p>
-                <p class="mt-2 text-2xl font-semibold">Verificar</p>
-                <p class="mt-2 text-sm text-neutral-500">Revisa comprobantes y estado de pagos de los competidores.</p>
+
+            <a href="{{ route('pagos.index') }}" class="group relative rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:border-emerald-500/50 hover:shadow-md">
+                <flux:subheading class="text-xs font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Pagos</flux:subheading>
+                <flux:heading size="lg" class="mt-1 font-bold">Verificar</flux:heading>
+                <flux:subheading class="mt-2 text-sm leading-relaxed">Revisa comprobantes de transferencias y estados de pago de competidores.</flux:subheading>
+                <div class="absolute bottom-6 right-6 text-slate-300 dark:text-zinc-700 group-hover:text-emerald-500 transition-colors duration-300">
+                    <flux:icon.credit-card class="h-6 w-6" />
+                </div>
             </a>
-            <a href="{{ route('settings.profile') }}" class="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-indigo-400 hover:shadow-md dark:border-neutral-700 dark:bg-zinc-900">
-                <p class="text-sm font-medium text-neutral-500">Cuenta</p>
-                <p class="mt-2 text-2xl font-semibold">Ajustes</p>
-                <p class="mt-2 text-sm text-neutral-500">Actualiza tu perfil, contraseña y apariencia.</p>
-            </a>
+
+            @if (auth()->user()->rol === 'admin' || auth()->user()->rol === 'organizador')
+                <a href="{{ route('torneos.create') }}" class="group relative rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:border-indigo-500/50 hover:shadow-md">
+                    <flux:subheading class="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Nuevo torneo</flux:subheading>
+                    <flux:heading size="lg" class="mt-1 font-bold">Crear</flux:heading>
+                    <flux:subheading class="mt-2 text-sm leading-relaxed">Configura las categorías, sedes y fechas para lanzar un nuevo evento.</flux:subheading>
+                    <div class="absolute bottom-6 right-6 text-slate-300 dark:text-zinc-700 group-hover:text-indigo-500 transition-colors duration-300">
+                        <flux:icon.plus-circle class="h-6 w-6" />
+                    </div>
+                </a>
+            @else
+                <a href="{{ route('settings.profile') }}" class="group relative rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/50 p-6 shadow-sm backdrop-blur-md transition-all duration-300 hover:border-zinc-500/50 hover:shadow-md">
+                    <flux:subheading class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Cuenta</flux:subheading>
+                    <flux:heading size="lg" class="mt-1 font-bold">Ajustes</flux:heading>
+                    <flux:subheading class="mt-2 text-sm leading-relaxed">Actualiza tus credenciales de acceso, contraseñas y apariencia visual.</flux:subheading>
+                    <div class="absolute bottom-6 right-6 text-slate-300 dark:text-zinc-700 group-hover:text-zinc-400 transition-colors duration-300">
+                        <flux:icon.cog class="h-6 w-6" />
+                    </div>
+                </a>
+            @endif
         </div>
 
-        <div class="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
-            <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-zinc-900">
-                <div class="flex items-center justify-between">
+        {{-- Contenido principal segmentado --}}
+        <div class="grid gap-6 lg:grid-cols-[1.3fr_0.7fr]">
+            
+            {{-- Columna izquierda: Torneos recientes --}}
+            <div class="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/30 p-6 shadow-sm backdrop-blur-md">
+                <div class="flex items-center justify-between border-b border-slate-100 dark:border-zinc-800/80 pb-4">
                     <div>
-                        <h2 class="text-lg font-semibold">Torneos recientes</h2>
-                        <p class="text-sm text-neutral-500">Accede rápidamente a los últimos eventos del sistema.</p>
+                        <flux:heading size="md">Torneos recientes</flux:heading>
+                        <flux:subheading>Accede rápidamente a los últimos eventos del sistema.</flux:subheading>
                     </div>
                     @if (auth()->user()->rol === 'admin' || auth()->user()->rol === 'organizador')
-                        <a href="{{ route('torneos.create') }}" class="text-sm font-medium text-indigo-600 hover:text-indigo-500">Nuevo torneo</a>
+                        <flux:button href="{{ route('torneos.create') }}" variant="ghost" size="sm" icon="plus">
+                            Nuevo
+                        </flux:button>
                     @endif
                 </div>
 
                 <div class="mt-4 space-y-3">
                     @php($torneos = \App\Models\Torneo::latest()->take(5)->get())
                     @forelse ($torneos as $torneo)
-                        <a href="{{ route('torneos.show', $torneo) }}" class="flex items-center justify-between rounded-lg border border-neutral-200 px-4 py-3 hover:border-indigo-400 dark:border-neutral-700">
-                            <div>
-                                <p class="font-medium">{{ $torneo->nombre }}</p>
-                                <p class="text-sm text-neutral-500">{{ $torneo->fecha_torneo->format('d/m/Y') }} · {{ ucfirst($torneo->estado) }}</p>
+                        <a href="{{ route('torneos.show', $torneo) }}" class="flex items-center justify-between rounded-xl border border-slate-100 dark:border-zinc-800/60 bg-slate-50/50 dark:bg-zinc-900/20 px-4 py-3.5 transition-all duration-200 hover:bg-slate-50 dark:hover:bg-zinc-800/40 hover:border-indigo-500/30">
+                            <div class="space-y-0.5">
+                                <span class="font-semibold text-slate-900 dark:text-white block">{{ $torneo->nombre }}</span>
+                                <div class="flex items-center gap-2">
+                                    <flux:subheading size="sm">{{ $torneo->fecha_torneo->format('d/m/Y') }}</flux:subheading>
+                                    <span class="text-slate-300 dark:text-zinc-700">·</span>
+                                    
+                                    @if($torneo->estado === 'abierto')
+                                        <flux:badge color="green" size="sm">Abierto</flux:badge>
+                                    @elseif($torneo->estado === 'cerrado' || $torneo->estado === 'borrador')
+                                        <flux:badge color="zinc" size="sm">{{ ucfirst($torneo->estado) }}</flux:badge>
+                                    @else
+                                        <flux:badge size="sm">{{ ucfirst($torneo->estado) }}</flux:badge>
+                                    @endif
+                                </div>
                             </div>
-                            <span class="text-sm text-neutral-500">#{{ $torneo->id }}</span>
+                            <div class="flex items-center gap-3">
+                                <span class="text-xs font-mono font-medium text-slate-400 bg-slate-100 dark:bg-zinc-800 px-2 py-0.5 rounded">
+                                    #{{ $torneo->id }}
+                                </span>
+                                <flux:icon.chevron-right class="h-4 w-4 text-slate-400" />
+                            </div>
                         </a>
                     @empty
-                        <p class="rounded-lg border border-dashed border-neutral-300 p-4 text-sm text-neutral-500">Aún no hay torneos creados.</p>
+                        <div class="flex flex-col items-center justify-center py-12 text-center border border-dashed border-slate-200 dark:border-zinc-800 rounded-xl bg-slate-50/30 dark:bg-zinc-900/10">
+                            <flux:icon.calendar class="h-8 w-8 text-slate-300 dark:text-zinc-700 mb-3" />
+                            <flux:heading size="sm">Aún no hay torneos creados</flux:heading>
+                            <flux:subheading class="mt-1 max-w-xs text-xs">Crea tu primer evento para inicializar las métricas generales.</flux:subheading>
+                        </div>
                     @endforelse
                 </div>
             </div>
 
-            <div class="rounded-xl border border-neutral-200 bg-white p-6 shadow-sm dark:border-neutral-700 dark:bg-zinc-900">
-                <h2 class="text-lg font-semibold">Acceso rápido</h2>
-                <div class="mt-4 space-y-3">
-                    <a href="{{ route('torneos.index') }}" class="block rounded-lg border border-neutral-200 px-4 py-3 text-sm hover:border-indigo-400 dark:border-neutral-700">Ver todos los torneos</a>
-                    <a href="{{ route('pagos.index') }}" class="block rounded-lg border border-neutral-200 px-4 py-3 text-sm hover:border-indigo-400 dark:border-neutral-700">Revisar pagos</a>
-                    <a href="{{ route('settings.profile') }}" class="block rounded-lg border border-neutral-200 px-4 py-3 text-sm hover:border-indigo-400 dark:border-neutral-700">Actualizar perfil</a>
+            {{-- Columna derecha: Accesos rápidos en bloque --}}
+            <div class="rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900/30 p-6 shadow-sm backdrop-blur-md">
+                <flux:heading size="md" class="border-b border-slate-100 dark:border-zinc-800/80 pb-4">Acceso rápido</flux:heading>
+                
+                <div class="mt-4 space-y-2.5">
+                    <flux:button href="{{ route('torneos.index') }}" variant="ghost" class="w-full !justify-between" icon-trailing="chevron-right">
+                        Ver todos los torneos
+                    </flux:button>
+                    
+                    <flux:button href="{{ route('pagos.index') }}" variant="ghost" class="w-full !justify-between" icon-trailing="chevron-right">
+                        Revisar pagos recibidos
+                    </flux:button>
+                    
+                    @if (auth()->user()->rol === 'admin' || auth()->user()->rol === 'organizador')
+                        <flux:button href="{{ route('settings.profile') }}" variant="ghost" class="w-full !justify-between" icon-trailing="chevron-right">
+                            Actualizar perfil de la cuenta
+                        </flux:button>
+                    @endif
                 </div>
             </div>
+
         </div>
     </div>
-</x-layouts.app>
+@endsection

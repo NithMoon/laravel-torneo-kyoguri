@@ -24,6 +24,18 @@ class CategoriaController extends Controller
 
     public function store(Request $request, Torneo $torneo): RedirectResponse
     {
+        $request->validate([
+            'nombre' => 'required|string|max:150',
+            'sexo' => 'required|in:M,F',
+            'edad_min' => 'required|integer|min:0',
+            'edad_max' => 'required|integer|gte:edad_min', // Mayor o igual que edad_min
+            'peso_min' => 'required|numeric|min:0',
+            'peso_max' => 'required|numeric|gte:peso_min',  // Mayor que peso_min
+            'nivel_grado' => 'required|string|max:50',
+            'tipo_bracket' => 'required|in:round_robin,eliminacion,repechaje',
+            'min_participantes' => 'required|integer|min:1'
+        ]);
+
         Categoria::create([
             'torneo_id' => $torneo->id,
             'nombre' => $request->nombre,
@@ -51,9 +63,24 @@ class CategoriaController extends Controller
 
     public function update(Request $request, Categoria $categoria): RedirectResponse
     {
-        $categoria->update($request->only(['nombre', 'sexo', 'edad_min', 'edad_max', 'peso_min', 'peso_max', 'nivel_grado', 'tipo_bracket']));
+        $validated = $request->validate([
+                'nombre'            => 'required|string|max:150',
+                'sexo'              => 'required|in:M,F',
+                'edad_min'          => 'required|integer|min:0',
+                'edad_max'          => 'required|integer|gte:edad_min', // Mayor o igual a edad_min
+                'peso_min'          => 'required|numeric|min:0',
+                'peso_max'          => 'required|numeric|gte:peso_min', // Mayor o igual a peso_min
+                'nivel_grado'       => 'required|string|max:50',
+                'tipo_bracket'      => 'required|in:round_robin,eliminacion,repechaje',
+                'min_participantes' => 'required|integer|min:1'
+            ]);
 
-        return redirect()->route('torneos.categorias.index', $categoria->torneo)->with('success', 'Categoría actualizada.');
+            // 2. Actualizamos de forma segura usando los datos validados
+            $categoria->update($validated);
+
+            // 3. Redirección limpia usando la ruta shallow simplificada
+            return redirect()->route('torneos.categorias.index', $categoria->torneo)
+                ->with('success', 'Categoría actualizada correctamente.');
     }
 
     public function destroy(Categoria $categoria): RedirectResponse

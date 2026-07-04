@@ -147,6 +147,7 @@ class BracketGenerator
     private function generarEliminacion(Bracket $bracket, Collection $competidores): void
     {
         $totalPosiciones = $bracket->total_posiciones;
+        $totalRondas = $bracket->total_rondas;
         $seeded = $competidores->filter(fn ($c) => (bool) $c->historial_campeon || ! is_null($c->posicion_siembra))->values();
         $rest = $competidores->filter(fn ($c) => ! ((bool) $c->historial_campeon || ! is_null($c->posicion_siembra)))->values();
 

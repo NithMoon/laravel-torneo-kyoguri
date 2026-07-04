@@ -22,7 +22,7 @@ class TournamentBracket extends Component
     public function render()
     {
         // Traemos el bracket con sus combates y atletas en una sola consulta
-        $bracket = Bracket::with(['combates.rojo', 'combates.azul', 'combates.ganador'])
+        $bracket = Bracket::with(['combates.competidorRojo', 'combates.competidorAzul', 'combates.ganador', 'categoria'])
                           ->where('categoria_id', $this->categoria_id)
                           ->firstOrFail();
 

@@ -16,6 +16,8 @@ use SimpleSoftwareIO\QrCode\Facades\QrCode;
 class Competidor extends Model
 {
     use HasFactory;
+    
+    protected $table = 'competidores';
 
     protected $fillable = [
         'torneo_id',

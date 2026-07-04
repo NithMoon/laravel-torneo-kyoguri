@@ -1,6 +1,15 @@
 @extends('layouts.app')
 
+@section('title', 'Check-in')
+@section('subtitle', 'Registro de pesaje y confirmación')
+
 @section('content')
-<h1 class="text-2xl font-semibold mb-4">Check-in</h1>
-<livewire:check-in-scanner :torneo-id="$torneo->id" />
+<div class="space-y-6">
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Check-in</h1>
+        <p class="mt-1 text-sm text-slate-500">Escanea el QR del competidor y registra su peso oficial.</p>
+    </div>
+
+    <livewire:check-in-scanner :torneo-id="$torneo->id" />
+</div>
 @endsection

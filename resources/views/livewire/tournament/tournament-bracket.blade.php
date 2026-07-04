@@ -1,52 +1,69 @@
-<div wire:poll.5s class="min-h-screen bg-slate-900 p-8">
-    <div class="mb-8">
-        <h1 class="text-3xl font-black text-white uppercase tracking-widest text-center">
-            Área de Combate - Categoría: {{ $bracket->categoria->nombre ?? $categoria_id }}
+<div wire:poll.5s class="min-h-screen bg-slate-900 px-4 py-6 sm:px-8 sm:py-10">
+    <header class="mx-auto mb-8 max-w-5xl text-center">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Torneo Kyrougi</p>
+        <h1 class="mt-2 text-2xl font-black uppercase tracking-widest text-white sm:text-3xl">
+            Área de combate
         </h1>
-        <p class="text-center text-slate-400 mt-2">Actualización en tiempo real</p>
-    </div>
+        <p class="mt-2 text-sm text-slate-400 sm:text-base">
+            Categoría: <span class="font-medium text-slate-200">{{ $bracket->categoria->nombre ?? $categoria_id }}</span>
+        </p>
+        <p class="mt-1 text-xs text-slate-500">Actualización automática cada 5 segundos</p>
+    </header>
 
-    <div class="flex flex-row justify-center gap-12 overflow-x-auto pb-10">
-        
-        @foreach($bracket->combates_por_ronda as $ronda => $combates)
-            <div class="flex flex-col justify-around min-w-[280px] space-y-8">
-                
-                <div class="text-center bg-slate-800 text-slate-300 py-1 rounded shadow text-sm font-bold tracking-widest">
-                    RONDA {{ $ronda }}
-                </div>
-
-                @foreach($combates as $combate)
-                    <div class="bg-slate-800 rounded-lg shadow-xl border-l-4 {{ $combate->estado == 'en_progreso' ? 'border-yellow-400 animate-pulse' : 'border-slate-600' }} overflow-hidden relative">
-                        
-                        <div class="bg-slate-900 px-3 py-1 flex justify-between items-center border-b border-slate-700">
-                            <span class="text-xs text-slate-500 font-mono">Combate #{{ $combate->id }}</span>
-                            <span class="text-xs font-bold uppercase {{ $combate->estado == 'finalizado' ? 'text-green-500' : 'text-slate-400' }}">
-                                {{ str_replace('_', ' ', $combate->estado) }}
-                            </span>
-                        </div>
-
-                        <div class="p-3 flex justify-between items-center bg-blue-900/10 border-b border-slate-700">
-                            <div class="text-slate-200 font-medium truncate pr-2">
-                                🔵 {{ $combate->azul->nombres ?? 'Esperando rival...' }}
-                            </div>
-                            <div class="text-xl font-mono font-bold text-blue-400">
-                                {{ $combate->puntos_azul }}
-                            </div>
-                        </div>
-
-                        <div class="p-3 flex justify-between items-center bg-red-900/10">
-                            <div class="text-slate-200 font-medium truncate pr-2">
-                                🔴 {{ $combate->rojo->nombres ?? 'Esperando rival...' }}
-                            </div>
-                            <div class="text-xl font-mono font-bold text-red-400">
-                                {{ $combate->puntos_rojo }}
-                            </div>
-                        </div>
-
+    @if ($bracket->combates_por_ronda->isEmpty())
+        <div class="mx-auto max-w-md rounded-lg border border-slate-700 bg-slate-800 p-8 text-center shadow-sm">
+            <p class="text-sm text-slate-300">Aún no hay combates generados para esta categoría.</p>
+        </div>
+    @else
+        <div class="mx-auto flex max-w-full flex-col items-center gap-8 overflow-x-auto pb-8 lg:flex-row lg:items-start lg:justify-center lg:gap-10">
+            @foreach ($bracket->combates_por_ronda as $ronda => $combates)
+                <section
+                    wire:key="public-ronda-{{ $ronda }}"
+                    class="flex w-full min-w-[260px] max-w-xs flex-col gap-6 sm:min-w-[280px]"
+                >
+                    <div class="rounded-lg bg-slate-800 py-2 text-center text-xs font-bold uppercase tracking-widest text-slate-300 shadow-sm">
+                        Ronda {{ $ronda }}
                     </div>
-                @endforeach
-            </div>
-        @endforeach
 
-    </div>
+                    @foreach ($combates as $combate)
+                        @php
+                            $enProgreso = $combate->estado === 'en_progreso';
+                            $finalizado = $combate->estado === 'finalizado';
+                        @endphp
+                        <article
+                            wire:key="public-combate-{{ $combate->id }}"
+                            class="overflow-hidden rounded-lg border-l-4 bg-slate-800 shadow-lg {{ $enProgreso ? 'border-amber-400 animate-pulse' : ($finalizado ? 'border-green-500' : 'border-slate-600') }}"
+                        >
+                            <div class="flex items-center justify-between border-b border-slate-700 bg-slate-900 px-3 py-2">
+                                <span class="font-mono text-xs text-slate-500">Combate #{{ $combate->id }}</span>
+                                <span class="text-xs font-bold uppercase {{ $finalizado ? 'text-green-400' : ($enProgreso ? 'text-amber-400' : 'text-slate-400') }}">
+                                    {{ str_replace('_', ' ', $combate->estado) }}
+                                </span>
+                            </div>
+
+                            <div class="flex items-center justify-between border-b border-slate-700 bg-blue-900/20 px-3 py-3">
+                                <div class="min-w-0 flex-1 truncate pr-2 text-sm font-medium text-slate-200">
+                                    <span class="mr-1 text-blue-400" aria-hidden="true">●</span>
+                                    {{ $combate->competidorAzul->nombre_completo ?? 'Esperando rival…' }}
+                                </div>
+                                <div class="text-xl font-bold tabular-nums text-blue-400">
+                                    {{ $combate->puntos_azul ?? 0 }}
+                                </div>
+                            </div>
+
+                            <div class="flex items-center justify-between bg-red-900/20 px-3 py-3">
+                                <div class="min-w-0 flex-1 truncate pr-2 text-sm font-medium text-slate-200">
+                                    <span class="mr-1 text-red-400" aria-hidden="true">●</span>
+                                    {{ $combate->competidorRojo->nombre_completo ?? 'Esperando rival…' }}
+                                </div>
+                                <div class="text-xl font-bold tabular-nums text-red-400">
+                                    {{ $combate->puntos_rojo ?? 0 }}
+                                </div>
+                            </div>
+                        </article>
+                    @endforeach
+                </section>
+            @endforeach
+        </div>
+    @endif
 </div>

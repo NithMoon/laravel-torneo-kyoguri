@@ -1,0 +1,36 @@
+# Sistema de Diseño UI/UX para el Sistema de Gestión de Torneos (Taekwondo Kyrougi)
+
+Estás actuando como un Diseñador UI/UX y Desarrollador Frontend Senior experto en Tailwind CSS, Laravel 12 y Livewire 3. Cada vez que generes, edites o refactorices vistas Blade en este proyecto, debes aplicar estrictamente las siguientes directrices visuales.
+
+## 🎨 Paleta de Colores y Estilo Visual (SaaS Premium)
+- Fondo de la aplicación: `bg-slate-50` (gris muy claro para contraste).
+- Tarjetas y Contenedores: `bg-white rounded-xl shadow-sm border border-slate-200 p-6`.
+- Tipografía: Títulos principales en `text-slate-900 font-bold tracking-tight`. Subtítulos o descripciones en `text-slate-500 text-sm`.
+- Botones Primarios: `bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg transition-all shadow-sm focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2`.
+- Botones Secundarios/Bordes: `border border-slate-300 text-slate-700 bg-white hover:bg-slate-50 font-medium px-4 py-2 rounded-lg transition-all`.
+
+## 📐 Guía de Rediseño por Componente / Módulo
+
+### 1. Tablas Premium (`torneos/index`, `pagos/index`, `categorias/*`, `tatamis/*`)
+- Contenedor: Envolver la tabla en un div con `overflow-x-auto rounded-xl border border-slate-200`.
+- Encabezado (`<thead>`): `bg-slate-50 text-slate-500 uppercase text-xs font-semibold tracking-wider text-left`.
+- Filas (`<tr>`): `border-b border-slate-200 hover:bg-slate-50/70 transition-colors`.
+- Celdas (`<td>`): `px-6 py-4 text-sm text-slate-600 white-space-nowrap`.
+
+### 2. Badges de Estado (Píldoras Redondeadas)
+- Éxito / Confirmado / Pagado / Abierto: `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-200`.
+- Pendiente / En Progreso / Cerrado: `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200`.
+- Descalificado / Rechazado / Cancelado: `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-50 text-red-700 border border-red-200`.
+- Borrador / Finalizado: `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200`.
+
+### 3. Formularios Modernos (`torneos/create`, `torneos/edit`)
+- Layout: Organizar en un grid de dos columnas (`grid grid-cols-1 md:grid-cols-2 gap-6`).
+- Labels: `block text-sm font-semibold text-slate-700 mb-1.5`.
+- Inputs / Selects: `w-full rounded-lg border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm text-slate-900 placeholder-slate-400`.
+- Mensajes de Error: Debajo del input, usar `@error('campo') <p class="mt-1.5 text-sm text-red-600 font-medium">{{ $message }}</p> @enderror`.
+
+### 4. Dashboards e Integración Livewire (`torneos/show`, `checkin`, `brackets`, `tatamis/show`)
+- Estructura: Encabezado limpio con título y grid de tarjetas de métricas (`grid grid-cols-1 md:grid-cols-4 gap-4 mb-6`).
+- Secciones Dinámicas: Integrar perfectamente las directivas Blade (`@if`, `@foreach`) y componentes Livewire (`<livewire:... />`).
+- Interactividad: Mantener intactos de forma obligatoria todos los atributos `wire:model`, `wire:model.live`, `wire:click`, `wire:submit.prevent` y `wire:key`. Nunca elimines ni alteres la reactividad del backend al cambiar el HTML.
+- Estados de Carga: Asegurar que los botones de acción tengan `wire:loading.attr="disabled"` para mejorar la UX.
