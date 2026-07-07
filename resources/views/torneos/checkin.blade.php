@@ -10,6 +10,7 @@
         <p class="mt-1 text-sm text-slate-500">Escanea el QR del competidor y registra su peso oficial.</p>
     </div>
 
-    <livewire:check-in-scanner :torneo-id="$torneo->id" />
+    {{-- Pasamos el torneoId recibido desde la ruta --}}
+    <livewire:check-in-scanner :torneo-id="$torneoId" />
 </div>
 @endsection

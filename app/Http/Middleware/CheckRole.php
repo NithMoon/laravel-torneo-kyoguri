@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Middleware;
 
 use Closure;
@@ -13,11 +14,15 @@ class CheckRole
             return redirect()->route('login');
         }
 
+        // 🌟 CORRECCIÓN SUPERUSUARIO: Si es administrador, tiene acceso total siempre
+        if ($request->user()->rol === 'admin') {
+            return $next($request);
+        }
+
         // Convertimos la cadena 'admin|organizador' en un array ['admin', 'organizador']
         $allowedRoles = explode('|', $roles);
 
         // Comprobamos si el rol del usuario autenticado está en la lista permitida
-        // (Asumiendo que tienes una columna 'role' en tu tabla 'users')
         if (!in_array($request->user()->rol, $allowedRoles)) {
             abort(403, 'No tienes autorización para acceder a esta sección.');
         }

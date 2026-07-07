@@ -95,6 +95,27 @@
                     Pagos
                 </a>
 
+                {{-- Editar configuración --}}
+                <a href="{{ route('torneos.edit', $torneo) }}" class="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/40 px-4 py-3 text-sm font-medium text-zinc-200 transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-800 hover:text-white">
+                    <div class="flex h-8 w-8 items-center justify-center rounded-md bg-slate-500/10 text-slate-400">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                    Editar Torneo
+                </a>
+
+                {{-- AJUSTE AQUÍ: Apunta mediante anclaje suave a la sección inferior --}}
+                <a href="#brackets-section" class="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/40 px-4 py-3 text-sm font-medium text-zinc-200 transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-800 hover:text-white">
+                    <div class="flex h-8 w-8 items-center justify-center rounded-md bg-fuchsia-500/10 text-fuchsia-400">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-4m0 0V9m0 4h5m5-4v8m0-8h-5" />
+                        </svg>
+                    </div>
+                    Gráficas / Brackets
+                </a>
+
                 {{-- Importación masiva (Destacado abajo) --}}
                 <a href="{{ route('torneos.competidores.importar.form', $torneo) }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-center text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-600/50 sm:col-span-2">
                     <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -106,5 +127,69 @@
             </div>
         </div>
     </div>
+
+    {{-- NUEVA SECCIÓN: Listado de Brackets por Categoría --}}
+    <div id="brackets-section" class="scroll-mt-6 rounded-xl border border-zinc-800 bg-zinc-900 p-6 shadow-sm">
+        <div class="sm:flex sm:items-center sm:justify-between">
+            <div>
+                <h2 class="text-lg font-bold text-white">Gráficas del Torneo</h2>
+                <p class="mt-1 text-sm text-zinc-400">Selecciona una división o categoría para gestionar y visualizar sus brackets.</p>
+            </div>
+        </div>
+
+        <div class="mt-6 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950/50">
+            <table class="min-w-full divide-y divide-zinc-800 text-left text-sm">
+                <thead class="bg-zinc-900/50 text-xs font-semibold uppercase text-zinc-400">
+                    <tr>
+                        <th scope="col" class="px-6 py-3.5">Categoría / División</th>
+                        <th scope="col" class="px-6 py-3.5 hidden md:table-cell">Estatus de Gráfica</th>
+                        <th scope="col" class="relative px-6 py-3.5 text-right">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-800 text-zinc-300">
+                    {{-- Nota: Asegúrate de que el controlador envíe las categorías cargadas en la relación --}}
+                    @forelse($torneo->categorias as $categoria)
+                        <tr class="hover:bg-zinc-900/30 transition-colors">
+                            <td class="px-6 py-4">
+                                <div class="font-medium text-white">{{ $categoria->nombre }}</div>
+                                <div class="text-xs text-zinc-500 mt-0.5">
+                                    {{ $categoria->genero }} • {{ $categoria->nivel_cinta }}
+                                </div>
+                            </td>
+                            <td class="px-6 py-4 hidden md:table-cell">
+                                @if($categoria->brackets->isNotEmpty())
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                                        Generada ({{ $categoria->brackets->count() }})
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1.5 rounded-full bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-400">
+                                        <span class="h-1.5 w-1.5 rounded-full bg-zinc-600"></span>
+                                        Sin generar
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-6 py-4 text-right whitespace-nowrap">
+                                <a href="{{ route('torneos.brackets', ['torneo' => $torneo->id, 'categoria' => $categoria->id]) }}" 
+                                   class="inline-flex items-center gap-1.5 rounded-md bg-fuchsia-500/10 px-3 py-1.5 text-xs font-semibold text-fuchsia-400 hover:bg-fuchsia-500/20 transition-all">
+                                    <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-4m0 0V9m0 4h5m5-4v8m0-8h-5" />
+                                    </svg>
+                                    Gestionar Brackets
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="3" class="px-6 py-10 text-center text-sm text-zinc-500">
+                                No hay categorías registradas en este torneo todavía.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
 </div>
 @endsection

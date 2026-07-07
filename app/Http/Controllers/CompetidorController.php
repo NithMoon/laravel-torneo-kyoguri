@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Torneo;
 use App\Models\Competidor;
 use App\Models\Institucion;
@@ -71,9 +72,23 @@ class CompetidorController extends Controller
 
         $import = new CompetidoresImport($torneo->id, (int) $request->institucion_id);
         Excel::import($import, $request->file('archivo'));
+        \App\Models\Pago::inicializarPagosTorneo($torneo-> id);
 
         return redirect()->route('torneos.competidores.importar.form', $torneo)
             ->with('success', "Competidores importados. Agregados: {$import->importados}. Omitidos: {$import->omitidos}.");
+    }
+
+    public function imprimirCredencial(Competidor $competidor)
+    {
+    // Carga tu archivo directo desde resources/views/credencial.blade.php
+        $pdf = Pdf::loadView('credencial', compact('competidor'));
+        
+        // Configuramos el tamaño de papel exacto en puntos para DomPDF (90mm x 130mm)
+        // 90mm = 255.11 pt  |  130mm = 368.50 pt
+        $pdf->setPaper([0, 0, 255.11, 368.50], 'portrait');
+
+        // Lanzamos el stream para que se abra en una pestaña nueva listo para imprimir
+        return $pdf->stream("credencial_{$competidor->id}.pdf");
     }
 
     public function checkin(CheckInRequest $request, Torneo $torneo): RedirectResponse

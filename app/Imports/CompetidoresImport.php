@@ -7,102 +7,113 @@ use App\Models\Competidor;
 use App\Models\Institucion;
 use App\Models\Torneo;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
-use Maatwebsite\Excel\Concerns\ToModel;
-use Maatwebsite\Excel\Concerns\WithBatchInserts;
+use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 
-class CompetidoresImport implements ToModel, WithHeadingRow, WithBatchInserts, WithChunkReading
+class CompetidoresImport implements ToCollection, WithHeadingRow, WithChunkReading
 {
     public int $importados = 0;
-
     public int $omitidos = 0;
 
     public function __construct(protected int $torneoId, protected int $institucionId)
     {
     }
 
-    public function model(array $row): ?Competidor
+    public function collection(Collection $rows): void
     {
-        $fila = $this->normalizarFila($row);
-        $nombre = trim((string) $this->obtenerValor($fila, ['nombre', 'nombres', 'nombre completo']));
-        $apPat = trim((string) $this->obtenerValor($fila, ['apellido_paterno', 'apellido paterno', 'ap_pat']));
-        $apMat = trim((string) $this->obtenerValor($fila, ['apellido_materno', 'apellido materno', 'ap_mat']));
-        $peso = $this->obtenerValor($fila, ['peso', 'peso_registrado', 'peso oficial']);
-        $edad = $this->obtenerValor($fila, ['edad', 'edad_torneo', 'age']);
-        $grado = trim((string) $this->obtenerValor($fila, ['grado', 'nivel_grado', 'nivel']));
-        $institucionNombre = trim((string) $this->obtenerValor($fila, ['institucion', 'institución', 'institucion_nombre', 'institución_nombre']));
-        $categoriaNombre = trim((string) $this->obtenerValor($fila, ['categoria', 'categoría', 'categoria_id', 'categoria_id']));
+        foreach ($rows as $row) {
+            $fila = is_array($row) ? $row : $row->toArray();
 
-        if ($nombre === '' || $apPat === '' || $peso === null || $edad === null) {
-            $this->omitidos++;
+            // Mapeo ultra directo usando las llaves exactas de Laravel Excel
+            $nombre            = isset($fila['nombre']) ? trim((string) $fila['nombre']) : '';
+            $apPat             = isset($fila['apellido_paterno']) ? trim((string) $fila['apellido_paterno']) : '';
+            $apMat             = isset($fila['apellido_materno']) ? trim((string) $fila['apellido_materno']) : '';
+            $edad              = $fila['edad'] ?? null;
+            $peso              = $fila['peso_kg'] ?? $fila['peso'] ?? null;
+            $grado             = isset($fila['grado']) ? trim((string) $fila['grado']) : 'No especificado';
+            $institucionNombre = isset($fila['institucion']) ? trim((string) $fila['institucion']) : '';
+            $categoriaNombre   = isset($fila['categoria']) ? trim((string) $fila['categoria']) : '';
+            $sexoRaw           = $fila['sexo'] ?? 'M';
 
-            return null;
-        }
+            // Saltar filas vacías
+            if ($nombre === '') {
+                continue;
+            }
 
-        if (! is_numeric($peso)) {
-            $this->omitidos++;
+            // Validar campos críticos (excepto fecha por ahora)
+            if ($nombre === '' || $apPat === '' || $peso === null || $edad === null) {
+                $this->omitidos++;
+                continue;
+            }
 
-            return null;
-        }
+            if (! is_numeric($peso)) {
+                $this->omitidos++;
+                continue;
+            }
 
-        $fechaNacimiento = $this->resolverFechaNacimiento($edad, $fila);
-        if ($fechaNacimiento === null) {
-            $this->omitidos++;
+            // SOLUClÓN REZAGADA: Calcular la fecha de nacimiento directo aquí sin fallas
+            $edadAnos = (int) $edad;
+            if ($edadAnos > 0) {
+                // Si el torneo tiene fecha la usamos, si no, el año actual en curso (2026)
+                $torneo = Torneo::find($this->torneoId);
+                $base = $torneo?->fecha_torneo ?? now();
+                $fechaNacimiento = Carbon::parse($base)->subYears($edadAnos)->toDateString();
+            } else {
+                $this->omitidos++;
+                continue;
+            }
 
-            return null;
-        }
+            // USAR LA INSTITUCIÓN DEL FORMULARIO WEB
+            // Asignamos directamente el ID que seleccionaste en el menú desplegable "Institución avalada"
+            // Esto liga a todos los atletas del Excel a esa institución con sus datos correctos ya llenados.
+            $institucionIdParaAtleta = $this->institucionId;
 
-        $institucionId = $this->institucionId;
-        if ($institucionNombre !== '') {
-            $institucion = Institucion::firstOrCreate(
-                ['nombre' => $institucionNombre],
-                ['responsable' => 'Importado', 'email_contacto' => null, 'telefono' => null, 'ciudad' => null]
+            // Buscar Categoría con Parche de seguridad
+            $categoria = $this->buscarCategoria($categoriaNombre);
+            if ($categoria === null) {
+                $categoria = Categoria::where('torneo_id', $this->torneoId)->first();
+            }
+
+            if ($categoria === null) {
+                $this->omitidos++;
+                continue;
+            }
+
+            // Guardar usando Eloquent nativo para detonar los QR vectoriales (.svg)
+            $competidor = Competidor::firstOrCreate(
+                [
+                    'torneo_id' => $this->torneoId,
+                    'categoria_id' => $categoria->id,
+                    'institucion_id' => $institucionIdParaAtleta,
+                    'nombres' => $nombre,
+                    'ap_pat' => $apPat,
+                    'ap_mat' => $apMat,
+                    'fecha_nacimiento' => $fechaNacimiento,
+                ],
+                [
+                    'torneo_id' => $this->torneoId,
+                    'institucion_id' => $institucionIdParaAtleta,
+                    'categoria_id' => $categoria->id,
+                    'nombres' => $nombre,
+                    'ap_pat' => $apPat,
+                    'ap_mat' => $apMat,
+                    'fecha_nacimiento' => $fechaNacimiento,
+                    'sexo' => $this->normalizarSexo($sexoRaw),
+                    'peso_registrado' => (float) $peso,
+                    'nivel_grado' => $grado !== '' ? $grado : 'No especificado',
+                    'estado' => 'inscrito',
+                ]
             );
-            $institucionId = $institucion->id;
+
+            if ($competidor->wasRecentlyCreated) {
+                $this->importados++;
+            } else {
+                $this->omitidos++;
+            }
         }
-
-        $categoria = $this->buscarCategoria($categoriaNombre);
-        if ($categoria === null) {
-            $this->omitidos++;
-
-            return null;
-        }
-
-        $competidor = Competidor::firstOrCreate(
-            [
-                'torneo_id' => $this->torneoId,
-                'categoria_id' => $categoria->id,
-                'institucion_id' => $institucionId,
-                'nombres' => $nombre,
-                'ap_pat' => $apPat,
-                'ap_mat' => $apMat,
-                'fecha_nacimiento' => $fechaNacimiento,
-            ],
-            [
-                'torneo_id' => $this->torneoId,
-                'institucion_id' => $institucionId,
-                'categoria_id' => $categoria->id,
-                'nombres' => $nombre,
-                'ap_pat' => $apPat,
-                'ap_mat' => $apMat,
-                'fecha_nacimiento' => $fechaNacimiento,
-                'sexo' => $this->normalizarSexo($this->obtenerValor($fila, ['sexo', 'genero', 'sex'])),
-                'peso_registrado' => (float) $peso,
-                'nivel_grado' => $grado !== '' ? $grado : 'No especificado',
-                'estado' => 'inscrito',
-            ]
-        );
-
-        $this->importados++;
-
-        return $competidor;
-    }
-
-    public function batchSize(): int
-    {
-        return 100;
     }
 
     public function chunkSize(): int

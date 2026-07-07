@@ -16,28 +16,47 @@ class CheckInScanner extends Component
     public ?string $resultado = null;
     public string $tipoResultado = '';
 
+    public function mount(int $torneoId): void
+    {
+        $this->torneoId = $torneoId;
+    }
+
     public function updatedQrInput($value): void
     {
-        if (strlen($value) === 36) {
+        // Limpiamos espacios o saltos de línea sucios del lector
+        $limpio = trim($value);
+
+        if (strlen($limpio) === 36) {
+            $this->qrInput = $limpio;
             $this->procesarCheckIn();
         }
     }
 
     public function procesarCheckIn(): void
     {
-        $competidor = Competidor::where('qr_uuid', $this->qrInput)->where('torneo_id', $this->torneoId)->first();
+        // Forzamos el trim también aquí por seguridad
+        $this->qrInput = trim($this->qrInput);
+
+        $competidor = Competidor::where('qr_uuid', $this->qrInput)
+            ->where('torneo_id', $this->torneoId)
+            ->first();
+
         if (! $competidor) {
-            $this->resultado = 'No se encontró el competidor.';
+            $this->resultado = 'No se encontró el competidor en este torneo.';
             $this->tipoResultado = 'no_encontrado';
             return;
         }
 
         try {
             $competidor->realizarCheckIn((float) $this->pesoInput);
-            $this->resultado = 'Check-in registrado correctamente.';
+            
+            $this->resultado = "¡Check-in registrado correctamente para {$competidor->nombre}!";
             $this->tipoResultado = 'exito';
+            
             $this->dispatch('checkin-success');
-            $this->reset(['qrInput', 'resultado']);
+            
+            // OJO: Quitamos 'resultado' de aquí para que NO se borre el mensaje verde
+            $this->reset(['qrInput']); 
         } catch (PagoInstitcionPendienteException $e) {
             $this->resultado = $e->getMessage();
             $this->tipoResultado = 'pago_pendiente';

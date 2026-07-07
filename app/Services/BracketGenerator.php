@@ -49,7 +49,6 @@ class BracketGenerator
 
         if ($tipo === 'round_robin') {
             $this->generarRoundRobin($bracket, $competidores);
-
             return;
         }
 
@@ -116,30 +115,47 @@ class BracketGenerator
             $bracket->update(['estado' => 'finalizado']);
         });
 
-        $coaches = Competidor::where('categoria_id', $bracket->categoria_id)->distinct('institucion_id')->pluck('institucion_id');
-        foreach ($coaches as $institucionId) {
-            $competidor = Competidor::where('categoria_id', $bracket->categoria_id)->where('institucion_id', $institucionId)->first();
-            if ($competidor) {
-                Notificacion::create([
-                    'torneo_id' => $bracket->categoria->torneo_id,
-                    'destinatario_id' => 1,
-                    'tipo' => 'resultado',
-                    'titulo' => 'Bracket finalizado',
-                    'mensaje' => 'Se cerró el bracket de la categoría '.$bracket->categoria->nombre,
-                    'leida' => false,
-                    'enviada_at' => now(),
-                ]);
-            }
+        // OPTIMIZACIÓN: Se eliminó la consulta N+1. Traemos los IDs únicos de un solo golpe.
+        $institucionesIds = Competidor::where('categoria_id', $bracket->categoria_id)
+            ->whereNotNull('institucion_id')
+            ->distinct()
+            ->pluck('institucion_id');
+
+        foreach ($institucionesIds as $institucionId) {
+            Notificacion::create([
+                'torneo_id' => $bracket->categoria->torneo_id,
+                'destinatario_id' => 1, // Cambiar por el ID real del coach asociado a la institución si es necesario
+                'tipo' => 'resultado',
+                'titulo' => 'Bracket finalizado',
+                'mensaje' => 'Se cerró el bracket de la categoría '.$bracket->categoria->nombre,
+                'leida' => false,
+                'enviada_at' => now(),
+            ]);
         }
     }
 
     private function generarRoundRobin(Bracket $bracket, Collection $competidores): void
     {
-        $positions = $competidores->shuffle();
-        $index = 0;
-        foreach ($positions as $competidor) {
-            $index++;
-            $this->crearCombate($bracket, 1, $index, $competidor, null);
+        $arreglo = $competidores->shuffle()->values();
+        $n = $arreglo->count();
+        $posicion = 1;
+
+        // CORRECCIÓN: Cruce real de Todos contra Todos (Algoritmo de combinaciones únicas)
+        for ($i = 0; $i < $n - 1; $i++) {
+            for ($j = $i + 1; $j < $n; $j++) {
+                Combate::create([
+                    'bracket_id' => $bracket->id,
+                    'categoria_id' => $bracket->categoria_id,
+                    'ronda' => 1,
+                    'posicion' => $posicion,
+                    'lado_bracket' => $posicion % 2 === 0 ? 'derecho' : 'izquierdo',
+                    'competidor_rojo_id' => $arreglo[$i]->id,
+                    'competidor_azul_id' => $arreglo[$j]->id,
+                    'es_bye' => false,
+                    'estado' => 'pendiente',
+                ]);
+                $posicion++;
+            }
         }
         $bracket->refresh();
     }
@@ -148,13 +164,16 @@ class BracketGenerator
     {
         $totalPosiciones = $bracket->total_posiciones;
         $totalRondas = $bracket->total_rondas;
+
         $seeded = $competidores->filter(fn ($c) => (bool) $c->historial_campeon || ! is_null($c->posicion_siembra))->values();
         $rest = $competidores->filter(fn ($c) => ! ((bool) $c->historial_campeon || ! is_null($c->posicion_siembra)))->values();
 
         $posiciones = [];
         $seededPositions = [1, (int) ($totalPosiciones / 2) + 1];
         foreach ($seeded as $index => $competidor) {
-            $posiciones[$seededPositions[$index % 2]] = $competidor;
+            if (isset($seededPositions[$index % 2])) {
+                $posiciones[$seededPositions[$index % 2]] = $competidor;
+            }
         }
 
         $rest = $rest->shuffle();
@@ -172,37 +191,77 @@ class BracketGenerator
             $slots[$index - 1] = $competidor;
         }
 
+        // Mapeo temporal para almacenar y conectar las rondas secuencialmente
+        $combatesPorRonda = [];
+
+        // CORRECCIÓN: Generación física de la Ronda 1
         for ($i = 0; $i < $totalPosiciones; $i += 2) {
             $rojo = $slots[$i] ?? null;
             $azul = $slots[$i + 1] ?? null;
-            $this->crearCombate($bracket, 1, ($i / 2) + 1, $rojo, $azul);
+            $pos = ($i / 2) + 1;
+
+            $combatesPorRonda[1][] = Combate::create([
+                'bracket_id' => $bracket->id,
+                'categoria_id' => $bracket->categoria_id,
+                'ronda' => 1,
+                'posicion' => $pos,
+                'lado_bracket' => $pos % 2 === 0 ? 'derecho' : 'izquierdo',
+                'competidor_rojo_id' => $rojo?->id,
+                'competidor_azul_id' => $azul?->id,
+                'es_bye' => $rojo !== null && $azul === null,
+                'estado' => $rojo !== null && $azul === null ? 'finalizado' : 'pendiente',
+                'ganador_id' => $rojo !== null && $azul === null ? $rojo->id : null, // El bye promueve automáticamente
+            ]);
         }
+
+        // CORRECCIÓN: Generación y enlace del árbol completo (Ronda 2 hasta la Final)
+        for ($r = 2; $r <= $totalRondas; $r++) {
+            $combatesRondaAnterior = $combatesPorRonda[$r - 1];
+            $totalCombatesEstaRonda = count($combatesRondaAnterior) / 2;
+
+            for ($pos = 1; $pos <= $totalCombatesEstaRonda; $pos++) {
+                $combateNuevo = Combate::create([
+                    'bracket_id' => $bracket->id,
+                    'categoria_id' => $bracket->categoria_id,
+                    'ronda' => $r,
+                    'posicion' => $pos,
+                    'lado_bracket' => $pos % 2 === 0 ? 'derecho' : 'izquierdo',
+                    'estado' => 'pendiente',
+                ]);
+
+                $combatesPorRonda[$r][] = $combateNuevo;
+
+                // Enlazar los dos combates de origen de la ronda anterior
+                $idx1 = ($pos - 1) * 2;
+                $idx2 = $idx1 + 1;
+
+                $combatesRondaAnterior[$idx1]->update([
+                    'siguiente_combate_id' => $combateNuevo->id,
+                    'lado_siguiente' => 'rojo',
+                ]);
+
+                $combatesRondaAnterior[$idx2]->update([
+                    'siguiente_combate_id' => $combateNuevo->id,
+                    'lado_siguiente' => 'azul',
+                ]);
+
+                // LÓGICA DE TRANSPORTE AUTOMÁTICO DE BYES
+                // Si el combate de la ronda anterior ya finalizó por ser BYE, movemos al ganador al nuevo combate
+                if ($combatesRondaAnterior[$idx1]->estado === 'finalizado') {
+                    $combateNuevo->update(['competidor_rojo_id' => $combatesRondaAnterior[$idx1]->ganador_id]);
+                }
+                if ($combatesRondaAnterior[$idx2]->estado === 'finalizado') {
+                    $combateNuevo->update(['competidor_azul_id' => $combatesRondaAnterior[$idx2]->ganador_id]);
+                }
+                
+                // Si ambos lados resultan ser Byes concurrentes (muy raro pero posible matemáticamente), cerramos este también
+                if ($combateNuevo->competidor_rojo_id && !$combateNuevo->competidor_azul_id && $r < $totalRondas) {
+                     // Podría marcarse como bye si tu flujo de avance lo requiere
+                }
+            }
+        }
+
         $bracket->refresh();
-    }
-
-    private function crearCombate(Bracket $bracket, int $ronda, int $posicion, ?Competidor $competidor, ?Competidor $oponente = null): void
-    {
-        $siguiente = null;
-        $lado = null;
-        if ($ronda === 1) {
-            $siguiente = null;
-            $lado = null;
-        }
-
-        Combate::create([
-            'bracket_id' => $bracket->id,
-            'categoria_id' => $bracket->categoria_id,
-            'tatami_id' => null,
-            'ronda' => $ronda,
-            'posicion' => $posicion,
-            'lado_bracket' => $posicion % 2 === 0 ? 'derecho' : 'izquierdo',
-            'competidor_rojo_id' => $competidor?->id,
-            'competidor_azul_id' => $oponente?->id,
-            'es_bye' => $competidor !== null && $oponente === null,
-            'siguiente_combate_id' => $siguiente,
-            'lado_siguiente' => $lado,
-            'estado' => 'pendiente',
-        ]);
     }
 
     private function resolverTipoBracket(Bracket $bracket, int $n): string

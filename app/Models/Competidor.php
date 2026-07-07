@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use SimpleSoftwareIO\QrCode\Facades\QrCode;
+// La clase Pago se resuelve automáticamente al estar en el mismo namespace App\Models
 
 class Competidor extends Model
 {
@@ -44,6 +45,9 @@ class Competidor extends Model
         'fecha_nacimiento' => 'date',
         'checked_in' => 'boolean',
         'historial_campeon' => 'boolean',
+        'checked_in_at' => 'datetime', 
+        'peso_oficial' => 'decimal:2', 
+        'peso_registrado' => 'decimal:2',
     ];
 
     protected static function boot(): void
@@ -57,10 +61,40 @@ class Competidor extends Model
         });
 
         static::created(function (self $competidor): void {
-            $path = 'qr/'.$competidor->qr_uuid.'.png';
-            $image = QrCode::format('png')->size(300)->generate($competidor->qr_uuid);
+            if (!Storage::disk('public')->exists('qr')) {
+                Storage::disk('public')->makeDirectory('qr');
+            }
+
+            $path = 'qr/'.$competidor->qr_uuid.'.svg';
+            
+            $image = QrCode::format('svg')
+                ->size(300)
+                ->margin(1)
+                ->generate($competidor->qr_uuid);
+                
             Storage::disk('public')->put($path, $image);
             $competidor->updateQuietly(['qr_imagen_path' => $path]);
+
+            // --- INTEGRACIÓN FINANCIERA ---
+            // Disparar recálculo tras guardar al competidor y generar su QR
+            Pago::recalcularPago($competidor->torneo_id, $competidor->institucion_id);
+        });
+
+        // --- NUEVOS DISPARADORES FINANCIEROS ---
+        static::updated(function (self $competidor): void {
+            Pago::recalcularPago($competidor->torneo_id, $competidor->institucion_id);
+            
+            // Si editaron al atleta y lo cambiaron de escuela o de torneo, recalculamos el balance anterior
+            if ($competidor->isDirty('institucion_id') || $competidor->isDirty('torneo_id')) {
+                Pago::recalcularPago(
+                    $competidor->getOriginal('torneo_id'), 
+                    $competidor->getOriginal('institucion_id')
+                );
+            }
+        });
+
+        static::deleted(function (self $competidor): void {
+            Pago::recalcularPago($competidor->torneo_id, $competidor->institucion_id);
         });
     }
 
@@ -70,7 +104,7 @@ class Competidor extends Model
             return Carbon::parse($this->fecha_nacimiento)->age;
         }
 
-        return Carbon::parse($this->fecha_nacimiento)->diffInYears($this->torneo->fecha_torneo);
+        return Carbon::parse($this->fecha_nacimiento)->diffInYears(Carbon::parse($this->torneo->fecha_torneo));
     }
 
     public function getNombreCompletoAttribute(): string
@@ -89,7 +123,7 @@ class Competidor extends Model
                 throw new PagoInstitcionPendienteException('El pago de la institución aún no está verificado.');
             }
 
-            if ($pesoOficial < $this->categoria->peso_min - 0.1 || $pesoOficial > $this->categoria->peso_max + 0.1) {
+            if ($pesoOficial < ($this->categoria->peso_min - 0.1) || $pesoOficial > ($this->categoria->peso_max + 0.1)) {
                 throw new PesoFueraDeCategoriaException('El peso oficial está fuera del rango permitido para la categoría.');
             }
 

@@ -1,89 +1,146 @@
-<div class="mx-auto w-full max-w-lg">
-    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <div class="mb-6 space-y-1">
-            <h2 class="text-lg font-semibold text-slate-900">Registro de check-in</h2>
-            <p class="text-sm text-slate-500">
-                Escanee el código QR del competidor o pegue el UUID. El check-in se procesará automáticamente al completar 36 caracteres.
-            </p>
+<div class="mx-auto w-full max-w-xl" 
+     x-data="{ 
+        scanning: false,
+        html5QrCode: null,
+        startScanner() {
+            this.scanning = true;
+            this.$nextTick(() => {
+                try {
+                    this.html5QrCode = new Html5Qrcode('reader');
+                    this.html5QrCode.start(
+                        { facingMode: 'environment' }, 
+                        { fps: 12, qrbox: 250 },
+                        (decodedText) => {
+                            // Trim en JS para evitar saltos de línea ocultos (\n)
+                            let cleanText = decodedText.trim();
+                            $wire.set('qrInput', cleanText);
+                            
+                            // Forzamos el procesamiento inmediato al escanear con éxito
+                            $wire.procesarCheckIn();
+                            this.stopScanner();
+                        }
+                    ).catch(err => {
+                        console.error('Error al iniciar la cámara:', err);
+                        this.scanning = false;
+                    });
+                } catch (e) {
+                    console.error('Error de inicialización:', e);
+                    this.scanning = false;
+                }
+            });
+        },
+        stopScanner() {
+            if (this.html5QrCode) {
+                this.html5QrCode.stop().then(() => {
+                    this.scanning = false;
+                }).catch(err => console.error('Error al detener la cámara:', err));
+            } else {
+                this.scanning = false;
+            }
+        }
+     }">
+
+    {{-- Contenedor Principal en Dark Mode --}}
+    <div class="rounded-2xl bg-zinc-900 p-8 shadow-xl border border-zinc-800">
+        
+        {{-- Barra de Acciones Superior --}}
+        <div class="mb-6 flex items-center justify-between gap-4">
+            {{-- Botón Regresar al Bracket --}}
+            <a 
+                href="{{ url()->previous() }}" 
+                class="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800/50 px-4 py-2.5 text-xs font-semibold text-zinc-300 shadow-sm transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none"
+            >
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                Regresar al Bracket
+            </a>
+
+            {{-- Botón de Cámara --}}
+            <button 
+                type="button" 
+                @click="scanning ? stopScanner() : startScanner()" 
+                class="inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-xs font-semibold text-zinc-300 shadow-sm transition-colors hover:bg-zinc-700 hover:text-white focus:outline-none"
+            >
+                <svg x-show="!scanning" class="h-4 w-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <svg x-show="scanning" class="h-4 w-4 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+                <span x-text="scanning ? 'Detener Cámara' : 'Escanear con Cámara'"></span>
+            </button>
+        </div>
+        
+        {{-- Área de renderizado de la cámara --}}
+        <div x-show="scanning" x-transition wire:ignore class="mb-5 overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 p-1">
+            <div id="reader" class="w-full overflow-hidden rounded-lg"></div>
+            <div class="py-2 text-center bg-zinc-950">
+                <span class="text-xs font-medium text-zinc-500 animate-pulse">Buscando código QR...</span>
+            </div>
         </div>
 
-        <form wire:submit.prevent="procesarCheckIn" class="space-y-5">
+        {{-- Formulario --}}
+        <form wire:submit.prevent="procesarCheckIn" class="space-y-6">
+            {{-- Código del Competidor --}}
             <div>
-                <label for="qrInput" class="mb-1.5 block text-sm font-medium text-slate-700">
-                    Código QR / UUID
+                <label for="qrInput" class="block text-sm font-medium text-zinc-300 mb-2">
+                    Código del Competidor (UUID)
                 </label>
-                <input
-                    id="qrInput"
-                    type="text"
-                    wire:model.live="qrInput"
-                    autocomplete="off"
-                    inputmode="text"
-                    placeholder="Escanee o pegue el UUID del competidor"
-                    class="w-full rounded-lg border border-slate-300 px-4 py-3 text-base shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:text-lg"
+                <input 
+                    id="qrInput" 
+                    type="text" 
+                    wire:model.live="qrInput" 
+                    placeholder="Escanee o pegue el código aquí"
+                    class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 text-base text-white placeholder-zinc-600 transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none"
                 />
-                @error('qrInput')
-                    <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
-                @enderror
             </div>
-
+            
+            {{-- Peso Oficial (kg) --}}
             <div>
-                <label for="pesoInput" class="mb-1.5 block text-sm font-medium text-slate-700">
-                    Peso oficial (kg)
+                <label for="pesoInput" class="block text-sm font-medium text-zinc-300 mb-2">
+                    Peso Oficial (kg)
                 </label>
-                <input
-                    id="pesoInput"
-                    type="number"
-                    step="0.1"
-                    min="0"
-                    wire:model="pesoInput"
-                    placeholder="Ej. 45.5"
-                    class="w-full rounded-lg border border-slate-300 px-4 py-3 text-base shadow-sm transition-all duration-200 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                <input 
+                    id="pesoInput" 
+                    type="number" 
+                    wire:model="pesoInput" 
+                    step="0.1" 
+                    placeholder="Ej. 65.5" 
+                    class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-4 py-3 text-base text-white placeholder-zinc-600 transition-all focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 focus:outline-none"
                 />
-                @error('pesoInput')
-                    <p class="mt-1.5 text-sm text-red-600">{{ $message }}</p>
-                @enderror
             </div>
-
-            <button
-                type="submit"
-                wire:loading.attr="disabled"
-                wire:target="procesarCheckIn, qrInput"
-                class="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            
+            {{-- Botón Enviar --}}
+            <button 
+                type="submit" 
+                class="w-full rounded-lg bg-indigo-600 py-3.5 text-center text-base font-semibold text-white shadow-sm hover:bg-indigo-500 transition-colors focus:outline-none focus:ring-4 focus:ring-indigo-600/20"
             >
-                <span wire:loading.remove wire:target="procesarCheckIn, qrInput">Procesar check-in</span>
-                <span wire:loading wire:target="procesarCheckIn, qrInput" class="inline-flex items-center gap-2">
-                    <svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                    </svg>
-                    Procesando…
-                </span>
+                Procesar Check-in
             </button>
         </form>
 
+        {{-- Alertas de Respuesta adaptadas a tus estados personalizados --}}
         @if ($resultado)
-            @php
-                $alertClasses = match ($tipoResultado) {
-                    'exito' => 'border-green-200 bg-green-50 text-green-800',
-                    'no_encontrado', 'peso_invalido' => 'border-red-200 bg-red-50 text-red-800',
-                    'pago_pendiente' => 'border-amber-200 bg-amber-50 text-amber-900',
-                    default => 'border-slate-200 bg-slate-50 text-slate-800',
-                };
-                $alertTitle = match ($tipoResultado) {
-                    'exito' => 'Check-in exitoso',
-                    'no_encontrado' => 'Competidor no encontrado',
-                    'peso_invalido' => 'Peso no válido',
-                    'pago_pendiente' => 'Pago pendiente',
-                    default => 'Resultado',
-                };
-            @endphp
-            <div
-                role="alert"
-                class="mt-6 rounded-lg border px-4 py-3 {{ $alertClasses }}"
-            >
-                <p class="text-sm font-semibold">{{ $alertTitle }}</p>
-                <p class="mt-1 text-sm">{{ $resultado }}</p>
+            <div class="mt-6 rounded-xl border p-4 transition-all {{ $tipoResultado === 'exito' ? 'bg-emerald-950/20 border-emerald-800/60 text-emerald-400' : 'bg-rose-950/20 border-rose-800/60 text-rose-400' }}">
+                <div class="flex items-center gap-2">
+                    @if($tipoResultado === 'exito')
+                        <svg class="h-5 w-5 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    @else
+                        <svg class="h-5 w-5 text-rose-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    @endif
+                    <p class="text-sm font-semibold">{{ $resultado }}</p>
+                </div>
             </div>
         @endif
     </div>
+
+    @assets
+    <script src="https://unpkg.com/html5-qrcode" defer></script>
+    @endassets
 </div>

@@ -1,4 +1,5 @@
 <?php
+use App\Http\Controllers\PesajeController;
 use App\Http\Controllers\InstitucionController;
 use App\Http\Controllers\BracketController;
 use App\Http\Controllers\CategoriaController;
@@ -48,7 +49,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('torneos/{torneo}/categorias/{categoria}/bracket/generar', [BracketController::class, 'generar']);
 
         // Pagos
-        Route::post('pagos/{pago}/verificar', [PagoController::class, 'verificar']);
+        Route::post('pagos/{pago}/verificar', [PagoController::class, 'verificar'])->name('pagos.verificar');
     });
 
     // -------------------------------------------------------------
@@ -68,6 +69,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
         
         // Ver brackets internamente
         Route::get('torneos/{torneo}/categorias/{categoria}/bracket', [BracketController::class, 'show'])->name('torneos.brackets');
+        // Ejemplo: Ruta que recibe el ID del torneo
+        Route::get('/torneo/{torneoId}/check-in', function ($torneoId) {
+            return view('torneos.checkin', ['torneoId' => $torneoId]);
+        })->name('check-in.index');
+        Route::post('/pesaje/competidor/{competidor}', [PesajeController::class, 'confirmar'])->name('pesaje.confirmar');
+        Route::get('/competidores/{competidor}/imprimir', [CompetidorController::class, 'imprimirCredencial'])->name('competidores.imprimir');
     });
 
     // -------------------------------------------------------------
@@ -76,7 +83,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     // -------------------------------------------------------------
     Route::middleware(['role:admin|coach'])->group(function () {
         Route::resource('torneos.competidores', CompetidorController::class)->shallow();
-        Route::resource('pagos', PagoController::class)->only(['index', 'store', 'show']);
+        
+        // Cambiamos el resource plano por rutas que sí le hereden el {torneo} al index
+        Route::get('torneos/{torneo}/pagos', [PagoController::class, 'index'])->name('pagos.index');
+        Route::post('torneos/{torneo}/pagos', [PagoController::class, 'store'])->name('pagos.store');
+        Route::get('pagos/{pago}', [PagoController::class, 'show'])->name('pagos.show');
     });
 
     // -------------------------------------------------------------

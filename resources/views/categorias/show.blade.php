@@ -12,16 +12,30 @@
             <p class="mt-1 text-sm text-zinc-400">Información detallada de la división competitiva.</p>
         </div>
         
-        {{-- Botón opcional para pantalla completa --}}
-        <a
-            href="{{ route('torneos.brackets', [$categoria->torneo_id, $categoria->id]) }}"
-            class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-600/50"
-        >
-            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.5l-7.5-7.5 7.5-7.5M21 19.5L13.5 12 21 4.5" />
-            </svg>
-            Pantalla Completa
-        </a>
+        {{-- Botonera de Acciones --}}
+        <div class="flex items-center gap-3">
+            {{-- BOTÓN AGREGADO: Regresar al Index de Categorías --}}
+            <a
+                href="{{ route('torneos.categorias.index', $categoria->torneo_id) }}"
+                class="inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm font-semibold text-zinc-300 shadow-sm transition-all duration-200 hover:bg-zinc-700 hover:text-white focus:outline-none focus:ring-2 focus:ring-zinc-700"
+            >
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                </svg>
+                Regresar
+            </a>
+
+            {{-- Botón Brackets --}}
+            <a
+                href="{{ route('torneos.brackets', [$categoria->torneo_id, $categoria->id]) }}"
+                class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-600/50"
+            >
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.5l-7.5-7.5 7.5-7.5M21 19.5L13.5 12 21 4.5" />
+                </svg>
+                Brackets 
+            </a>
+        </div>
     </div>
 
     {{-- Tarjeta de Parámetros de la Categoría --}}
@@ -32,12 +46,14 @@
             <div class="border-b border-zinc-850 pb-4 sm:border-b-0 sm:pb-0">
                 <dt class="text-xs font-semibold uppercase tracking-wider text-zinc-500">Género / Sexo</dt>
                 <dd class="mt-2 inline-flex items-center gap-1.5 text-base font-bold capitalize text-white">
-                    @if(str_contains(strtolower($categoria->sexo), 'masculino'))
-                        <span class="text-sky-400">♂</span>
-                    @elseif(str_contains(strtolower($categoria->sexo), 'femenino'))
-                        <span class="text-pink-400">♀</span>
+                    {{-- CORRECCIÓN: Adaptado a la estructura de 'M' y 'F' en BD --}}
+                    @if($categoria->sexo === 'M')
+                        <span class="text-sky-400">♂</span> <span class="text-sm font-normal text-zinc-300">Masculino</span>
+                    @elseif($categoria->sexo === 'F')
+                        <span class="text-pink-400">♀</span> <span class="text-sm font-normal text-zinc-300">Femenino</span>
+                    @else
+                        <span class="text-zinc-400">⚥</span> <span class="text-sm font-normal text-zinc-300">Mixto</span>
                     @endif
-                    {{ $categoria->sexo }}
                 </dd>
             </div>
             

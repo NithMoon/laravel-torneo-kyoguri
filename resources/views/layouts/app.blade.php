@@ -118,9 +118,9 @@
 
             <p class="mb-2 mt-6 px-3 text-xs font-semibold uppercase tracking-wider text-zinc-500">Finanzas</p>
 
-            {{-- Pagos --}}
+            {{-- CORRECCIÓN: Enlace de pagos inteligente --}}
             <a
-                href="{{ route('pagos.index') }}"
+                href="{{ $currentTorneoId ? route('pagos.index', $currentTorneoId) : route('torneos.index') }}"
                 class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all duration-200 {{ request()->routeIs('pagos.*') ? 'bg-indigo-600 text-white shadow-sm' : 'text-zinc-300 hover:bg-slate-800 hover:text-white' }}"
             >
                 <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
