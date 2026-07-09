@@ -25,6 +25,7 @@
                 <thead class="bg-zinc-900/50">
                     <tr>
                         <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-400">Categoría</th>
+                        <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-400">Cintas</th>
                         <th scope="col" class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-zinc-400">Sexo</th>
                         <th scope="col" class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-zinc-400">Acciones</th>
                     </tr>
@@ -35,8 +36,24 @@
                             <td class="whitespace-nowrap px-6 py-4 font-semibold text-white">
                                 {{ $categoria->nombre }}
                             </td>
+                            
+                            {{-- Columna de Cintas --}}
+                            <td class="px-6 py-4">
+                                <div class="flex flex-wrap gap-1.5">
+                                    @php
+                                        // Dividimos el string por comas y limpiamos posibles espacios
+                                        $cintas = array_filter(array_map('trim', explode(',', $categoria->nivel_grado)));
+                                    @endphp
+                                    
+                                    @foreach($cintas as $cinta)
+                                        <span class="inline-flex items-center rounded-full bg-indigo-950/50 px-2 py-0.5 text-[10px] font-medium text-indigo-300 ring-1 ring-inset ring-indigo-500/30">
+                                            {{ $cinta }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            </td>
+
                             <td class="whitespace-nowrap px-6 py-4 text-sm capitalize text-zinc-300">
-                                {{-- CORRECCIÓN: Validamos usando M y F como en el formulario --}}
                                 @if($categoria->sexo === 'F')
                                     <span class="inline-flex items-center gap-1.5 rounded-md bg-pink-500/10 px-2 py-1 text-xs font-medium text-pink-400 border border-pink-500/20">Femenino</span>
                                 @elseif($categoria->sexo === 'M')
@@ -47,12 +64,10 @@
                             </td>
                             <td class="whitespace-nowrap px-6 py-4 text-right">
                                 <div class="flex items-center justify-end gap-2">
-                                    {{-- 1. Ver detalle --}}
                                     <a href="{{ route('categorias.show', $categoria) }}" class="inline-flex items-center rounded-lg border border-zinc-700 bg-zinc-800 px-2.5 py-1.5 text-xs font-medium text-zinc-300 transition-all duration-200 hover:bg-zinc-700 hover:text-white">
                                         Ver detalle
                                     </a>
 
-                                    {{-- 2. Editar rápido --}}
                                     <button 
                                         type="button" 
                                         @click="openEditModal = true" 
@@ -65,7 +80,6 @@
                                         Editar
                                     </button>
 
-                                    {{-- 3. Eliminar --}}
                                     <form action="{{ route('categorias.destroy', $categoria) }}" method="POST" onsubmit="return confirm('¿Seguro que deseas eliminar esta categoría? Se desvincularán los competidores asignados.');" class="inline">
                                         @csrf
                                         @method('DELETE')
@@ -98,14 +112,12 @@
                                                 @csrf 
                                                 @method('PUT')
 
-                                                {{-- Nombre de la Categoría --}}
                                                 <div>
                                                     <label for="edit-nombre-{{ $categoria->id }}" class="mb-2 block text-sm font-medium text-zinc-300">Nombre de la división</label>
                                                     <input id="edit-nombre-{{ $categoria->id }}" type="text" name="nombre" value="{{ $categoria->nombre }}" class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2.5 text-sm text-white focus:border-indigo-500 focus:ring-indigo-500" required>
                                                 </div>
 
                                                 <div class="grid gap-4 md:grid-cols-3">
-                                                    {{-- Sexo --}}
                                                     <div>
                                                         <label for="edit-sexo-{{ $categoria->id }}" class="mb-2 block text-sm font-medium text-zinc-300">Rama / Sexo</label>
                                                         <select id="edit-sexo-{{ $categoria->id }}" name="sexo" class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2.5 text-sm text-white focus:border-indigo-500 focus:ring-indigo-500">
@@ -114,16 +126,13 @@
                                                         </select>
                                                     </div>
 
-                                                    {{-- Nivel / Grado --}}
                                                     <div class="md:col-span-2">
                                                         <label for="edit-nivel-{{ $categoria->id }}" class="mb-2 block text-sm font-medium text-zinc-300">Nivel / Rango de Cintas</label>
                                                         <input id="edit-nivel-{{ $categoria->id }}" type="text" name="nivel_grado" value="{{ $categoria->nivel_grado }}" class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2.5 text-sm text-white focus:border-indigo-500 focus:ring-indigo-500" required>
                                                     </div>
                                                 </div>
 
-                                                {{-- Rangos de Edad y Peso --}}
                                                 <div class="grid gap-4 sm:grid-cols-2 border-t border-zinc-800 pt-4">
-                                                    {{-- Edad Mínima y Máxima --}}
                                                     <div class="p-3 rounded-lg bg-zinc-950/40 border border-zinc-800/60">
                                                         <span class="block text-xs font-semibold text-indigo-400 uppercase tracking-wider mb-2">Segmentación por Edad</span>
                                                         <div class="flex items-center gap-2">
@@ -138,7 +147,6 @@
                                                         </div>
                                                     </div>
 
-                                                    {{-- Peso Mínimo y Máximo --}}
                                                     <div class="p-3 rounded-lg bg-zinc-950/40 border border-zinc-800/60">
                                                         <span class="block text-xs font-semibold text-emerald-400 uppercase tracking-wider mb-2">Límites de Peso (kg)</span>
                                                         <div class="flex items-center gap-2">
@@ -154,7 +162,6 @@
                                                     </div>
                                                 </div>
 
-                                                {{-- Sistema Competitivo --}}
                                                 <div class="grid gap-4 sm:grid-cols-2 border-t border-zinc-800 pt-4">
                                                     <div>
                                                         <label for="edit-bracket-{{ $categoria->id }}" class="mb-2 block text-sm font-medium text-zinc-300">Tipo de Gráfica</label>
@@ -171,7 +178,6 @@
                                                     </div>
                                                 </div>
 
-                                                {{-- Botonera --}}
                                                 <div class="flex items-center justify-end gap-3 border-t border-zinc-800 pt-4 mt-6">
                                                     <button type="button" @click="openEditModal = false" class="rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-300 hover:bg-zinc-700 hover:text-white">Cancelar</button>
                                                     <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500">Guardar Cambios</button>
@@ -184,7 +190,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="3" class="px-6 py-12 text-center text-sm text-zinc-500">No hay categorías registradas.</td>
+                            <td colspan="4" class="px-6 py-12 text-center text-sm text-zinc-500">No hay categorías registradas.</td>
                         </tr>
                     @endforelse
                 </tbody>

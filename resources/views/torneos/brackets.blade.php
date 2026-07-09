@@ -25,35 +25,67 @@
             </a>
 
             {{-- Botón para gestionar participantes: apunta a la ruta que configuramos --}}
-            <a 
-                href="{{ route('check-in.index', ['torneoId' => $categoria->torneo_id, 'categoriaId' => $categoria->id]) }}" 
-                class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-500"
-            >
-                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                </svg>
-                Escanear Participante
-            </a>
+            @php
+                // Evaluamos dinámicamente si el bracket actual o seleccionado está finalizado
+                $isBracketFinalizado = isset($bracketSeleccionado) && $bracketSeleccionado->estado === 'finalizado';
+            @endphp
+
+            @if($isBracketFinalizado)
+                {{-- Botón bloqueado cuando el bracket está finalizado --}}
+                <span 
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-gray-700 px-4 py-2 text-sm font-semibold text-gray-400 opacity-50 cursor-not-allowed shadow-none"
+                >
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Escanear Participantes
+                </span>
+            @else
+                {{-- Botón activo normal --}}
+                <a 
+                    href="{{ route('check-in.index', ['torneoId' => $categoria->torneo_id, 'categoriaId' => $categoria->id]) }}" 
+                    class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-500"
+                >
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    Escanear Participantes
+                </a>
+            @endif
         </div>
     </div>
 
     {{-- Condicional de Seguridad --}}
     @if($categoria->brackets()->exists())
-        <div class="rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 shadow-sm overflow-x-auto">
-            <livewire:bracket-viewer :bracket-id="$categoria->brackets()->first()->id" />
+        {{-- Contenedor principal del Dashboard interactivo en tiempo real --}}
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            
+            {{-- Columna del Visor del Árbol (Ocupa 3/4 de la pantalla) --}}
+            <div class="lg:col-span-3 rounded-xl border border-zinc-800 bg-zinc-900/50 p-6 shadow-sm overflow-x-auto">
+                <livewire:bracket-viewer :bracket-id="$categoria->brackets()->first()->id" />
+            </div>
+
+            {{-- Columna de Monitoreo de Tatamis en Vivo (Ocupa 1/4 de la pantalla) --}}
+            {{-- Aquí puedes incluir un componente dedicado con wire:poll para refrescar combates --}}
+            <div class="space-y-4">
+                <div class="rounded-xl border border-zinc-800 bg-zinc-900 p-4">
+                    <h3 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                        <span class="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                        En Desarrollo
+                    </h3>
+                    {{-- Lista de combates activos en los diferentes tatamis de esta categoría --}}
+                    <p class="text-xs text-zinc-500">Monitoreando la actividad de los tatamis asignados...</p>
+                </div>
+            </div>
         </div>
     @else
-        <div class="rounded-xl border border-dashed border-zinc-800 bg-zinc-900/50 p-12 text-center shadow-sm">
-            <svg class="mx-auto h-12 w-12 text-zinc-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 3v11.25A2.25 2.25 0 006 16.5h2.25M3.75 3h-1.5m1.5 0h16.5m0 0h1.5m-1.5 0v11.25A2.25 2.25 0 0118 16.5h-2.25m-7.5 0h7.5m-7.5 0l-1 3m8.5-3l1 3m-10.5 3h12" />
-            </svg>
-            <h3 class="mt-4 text-sm font-semibold text-zinc-200">Gráfica inexistente</h3>
-            <p class="mt-1 text-sm text-zinc-500 mb-4">Aún no hay combates generados para esta división.</p>
-            
-            <button class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 transition-colors">
+        {{-- Formulario o componente interactivo de generación rápida --}}
+        <form action="{{ route('brackets.generar', [$categoria->torneo_id, $categoria->id]) }}" method="POST">
+            @csrf
+            <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 transition-colors">
                 Generar Bracket Automáticamente
             </button>
-        </div>
-    @endif
+        </form>
+    @endif    
 </div>
 @endsection

@@ -37,7 +37,7 @@ return new class extends Migration
                   ->nullOnDelete();
             
             // Flujo del torneo
-            $table->tinyInteger('lado_siguiente')->nullable();
+            $table->enum('lado_siguiente', ['rojo', 'azul'])->nullable();
             $table->foreignId('ganador_id')
                 ->nullable()->constrained('competidores', 'id')->nullOnDelete();
             $table->foreignId('perdedor_id')

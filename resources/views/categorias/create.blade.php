@@ -43,10 +43,13 @@
                     <label for="nivel_grado" class="mb-2 block text-sm font-medium text-zinc-300">Nivel / Rango de Cintas</label>
                     <input 
                         id="nivel_grado" type="text" name="nivel_grado" value="{{ old('nivel_grado') }}" 
-                        placeholder="Ej. Cintas Negras o Principiantes (Blanca a Amarilla)" 
+                        placeholder="Ej. Azul, Marrón o Blanca, Amarilla, Naranja" 
                         class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 p-2.5 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:ring-indigo-500" 
                         required
                     >
+                    <p class="mt-2 text-xs text-zinc-500 italic">
+                        * Puedes ingresar varias cintas separadas por comas. El sistema las agrupará para validación.
+                    </p>
                     @error('nivel_grado') <p class="mt-1 text-xs text-red-400">{{ $message }}</p> @enderror
                 </div>
             </div>

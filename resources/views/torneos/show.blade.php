@@ -107,14 +107,14 @@
                 </a>
 
                 {{-- AJUSTE AQUÍ: Apunta mediante anclaje suave a la sección inferior --}}
-                <a href="#brackets-section" class="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/40 px-4 py-3 text-sm font-medium text-zinc-200 transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-800 hover:text-white">
+{{--                 <a href="torneos.brackets" class="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-950/40 px-4 py-3 text-sm font-medium text-zinc-200 transition-all duration-200 hover:border-zinc-700 hover:bg-zinc-800 hover:text-white">
                     <div class="flex h-8 w-8 items-center justify-center rounded-md bg-fuchsia-500/10 text-fuchsia-400">
                         <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-4m0 0V9m0 4h5m5-4v8m0-8h-5" />
                         </svg>
                     </div>
                     Gráficas / Brackets
-                </a>
+                </a> --}}
 
                 {{-- Importación masiva (Destacado abajo) --}}
                 <a href="{{ route('torneos.competidores.importar.form', $torneo) }}" class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-3 text-center text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-600/50 sm:col-span-2">

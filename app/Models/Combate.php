@@ -131,7 +131,8 @@ class Combate extends Model
             if ($this->siguiente_combate_id) {
                 $siguiente = static::query()->find($this->siguiente_combate_id);
                 if ($siguiente) {
-                    $campo = $this->lado_siguiente === 0 ? 'competidor_rojo_id' : 'competidor_azul_id';
+                    //  CORREGIDO: Ahora compara contra el string 'rojo'
+                    $campo = $this->lado_siguiente === 'rojo' ? 'competidor_rojo_id' : 'competidor_azul_id';
                     $siguiente->update([$campo => $ganador]);
                 }
             }

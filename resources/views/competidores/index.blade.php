@@ -22,16 +22,108 @@
     </div>
 
     {{-- Alertas de Éxito / Error --}}
-    @if(session('success'))
-        <div class="rounded-lg bg-emerald-500/10 p-4 text-sm text-emerald-400 border border-emerald-500/20">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div class="rounded-lg bg-red-500/10 p-4 text-sm text-red-400 border border-red-500/20">
-            {{ session('error') }}
-        </div>
-    @endif
+        @if(session('success'))
+            <div class="rounded-lg bg-emerald-500/10 p-4 text-sm text-emerald-400 border border-emerald-500/20 mb-6">
+                {{ session('success') }}
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="rounded-lg bg-red-500/10 p-4 text-sm text-red-400 border border-red-500/20 mb-6">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        {{-- Barra de Búsqueda y Filtros --}}
+        <form method="GET" action="{{ route('torneos.competidores.index', $torneo ?? '') }}" class="mb-6 rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 shadow-sm">
+            <div class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+                
+                {{-- Buscador por nombre --}}
+                <div class="flex-1 min-w-[200px]">
+                    <label for="buscar" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Buscar Competidor</label>
+                    <div class="relative">
+                        <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                            <svg class="h-4 w-4 text-zinc-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input type="text" name="buscar" id="buscar" value="{{ request('buscar') }}" 
+                            class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2 pl-9 pr-3 text-sm text-white placeholder-zinc-500 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors" 
+                            placeholder="Nombre del atleta...">
+                    </div>
+                </div>
+
+                {{-- Filtro por Género / Rama --}}
+                <div class="sm:w-36">
+                    <label for="genero" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Rama</label>
+                    <select name="genero" id="genero" 
+                        class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2 pl-3 pr-8 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors appearance-none">
+                        <option value="">Ambas</option>
+                        {{-- Ajusta 'M' y 'F' según cómo lo guardes en tu base de datos (ej. 'Varonil', 'Femenil') --}}
+                        <option value="M" @selected(request('genero') == 'M')>Varonil</option>
+                        <option value="F" @selected(request('genero') == 'F')>Femenil</option>
+                    </select>
+                </div>
+
+                {{-- Filtro por Institución --}}
+                <div class="sm:w-48">
+                    <label for="institucion_id" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Institución</label>
+                    <select name="institucion_id" id="institucion_id" 
+                        class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2 pl-3 pr-8 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors appearance-none">
+                        <option value="">Todas</option>
+                        @foreach($instituciones as $inst)
+                            <option value="{{ $inst->id }}" @selected(request('institucion_id') == $inst->id)>
+                                {{ $inst->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Filtro por Categoría --}}
+                <div class="sm:w-48">
+                    <label for="categoria_id" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Categoría</label>
+                    <select name="categoria_id" id="categoria_id" 
+                        class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2 pl-3 pr-8 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors appearance-none">
+                        <option value="">Todas</option>
+                        @foreach($categorias as $cat)
+                            <option value="{{ $cat->id }}" @selected(request('categoria_id') == $cat->id)>
+                                {{ $cat->nombre }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                {{-- Filtro por Cinta --}}
+                <div class="sm:w-48">
+                    <label for="nivel_grado" class="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-zinc-400">Cinta</label>
+                    <select name="nivel_grado" id="nivel_grado" 
+                        class="block w-full rounded-lg border border-zinc-700 bg-zinc-950 py-2 pl-3 pr-8 text-sm text-white focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors appearance-none">
+                        <option value="">Todas</option>
+                        <option value="Blanco" @selected(request('nivel_grado') == 'Cintas Blancas')>Cintas Blancas</option>
+                        <option value="Amarillo" @selected(request('nivel_grado') == 'Cintas Amarillas')>Cintas Amarillas</option>
+                        <option value="Verde" @selected(request('nivel_grado') == 'Verde')>Cintas Verdes</option>
+                        <option value="Azul" @selected(request('nivel_grado') == 'Cintas Azules')>Cintas Azules</option>
+                        <option value="Marron" @selected(request('nivel_grado') == 'Cintas Marrones')>Cintas Marrones</option>
+                        <option value="Rojo" @selected(request('nivel_grado') == 'Cintas Rojas')>Cintas Rojas</option>
+                        <option value="Negro 1er Dan" @selected(request('nivel_grado') == 'Cintas Negras')>Cintas Negras</option>
+                        {{-- Agrega aquí tus otras cintas --}}
+                    </select>
+                </div>
+
+                {{-- Botones de Acción --}}
+                <div class="flex items-center gap-2 mt-4 sm:mt-0">
+                    <button type="submit" class="inline-flex w-full sm:w-auto items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:ring-offset-zinc-900">
+                        Filtrar
+                    </button>
+                    @if(request()->anyFilled(['buscar', 'genero', 'institucion_id', 'categoria_id']))
+                        <a href="{{ route('torneos.competidores.index', $torneo ?? '') }}" class="inline-flex w-full sm:w-auto items-center justify-center rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-2 text-sm font-semibold text-zinc-300 transition-all hover:bg-zinc-700 hover:text-white">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </a>
+                    @endif
+                </div>
+            </div>
+    </form>
 
     {{-- Tabla de Competidores --}}
     <div class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 shadow-sm">

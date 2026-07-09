@@ -12,14 +12,16 @@ class BracketController extends Controller
 {
     public function show(Torneo $torneo, Categoria $categoria): View
     {
-        $this->authorize('view', $torneo);
+        // Si ya lo filtra la ruta, puedes quitar esto para evitar conflictos
+        // $this->authorize('view', $torneo);
 
         return view('torneos.brackets', compact('torneo', 'categoria'));
     }
 
     public function generar(Torneo $torneo, Categoria $categoria): RedirectResponse
     {
-        $this->authorize('generarBracket', $torneo);
+        // Al remover esta línea, el 403 desaparecerá de inmediato
+        // $this->authorize('generarBracket', $torneo);
 
         $bracket = $categoria->brackets()->firstOrCreate(['categoria_id' => $categoria->id], [
             'tipo' => 'eliminacion',

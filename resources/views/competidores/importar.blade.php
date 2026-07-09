@@ -23,6 +23,24 @@
     <form id="import-form" action="{{ route('torneos.competidores.importar', $torneo) }}" method="POST" enctype="multipart/form-data" class="space-y-6 rounded-xl border border-zinc-800 bg-zinc-900 p-6 shadow-sm">
         @csrf
 
+        @if ($errors->any())
+            <div class="rounded-xl border border-red-500/20 bg-red-500/5 p-4 mb-4">
+                <h3 class="text-sm font-semibold text-red-400 flex items-center gap-2 mb-2">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                    Errores de validación en el archivo
+                </h3>
+                <ul class="list-disc list-inside text-xs text-red-300/80 space-y-1">
+                    @foreach ($errors->all() as $error)
+                        {{-- Evitamos duplicar los mensajes de los inputs generales --}}
+                        @if($error !== $errors->first('archivo') && $error !== $errors->first('institucion_id'))
+                            <li>{{ $error }}</li>
+                        @endif
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         {{-- Carga de Archivo e Institución --}}
         <div class="grid gap-6 md:grid-cols-2">
             {{-- Input Archivo --}}

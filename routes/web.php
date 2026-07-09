@@ -46,7 +46,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // Configuración de infraestructura y categorías
         Route::resource('torneos.categorias', CategoriaController::class)->shallow();
         Route::resource('torneos.tatamis', TatamiController::class)->shallow();
-        Route::post('torneos/{torneo}/categorias/{categoria}/bracket/generar', [BracketController::class, 'generar']);
+        Route::post('torneos/{torneo}/categorias/{categoria}/bracket/generar', [BracketController::class, 'generar'])->name('brackets.generar');;
 
         // Pagos
         Route::post('pagos/{pago}/verificar', [PagoController::class, 'verificar'])->name('pagos.verificar');

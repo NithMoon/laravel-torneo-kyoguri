@@ -79,15 +79,6 @@ class BracketGenerator
         }
     }
 
-    public function revisarCierreBracket(Bracket $bracket): void
-    {
-        if ($bracket->combates()->where('estado', '!=', 'finalizado')->exists()) {
-            return;
-        }
-
-        $this->cerrarBracket($bracket);
-    }
-
     public function cerrarBracket(Bracket $bracket): void
     {
         $final = $bracket->combates()->where('ronda', $bracket->combates()->max('ronda'))->first();
@@ -136,7 +127,11 @@ class BracketGenerator
 
     private function generarRoundRobin(Bracket $bracket, Collection $competidores): void
     {
-        $arreglo = $competidores->shuffle()->values();
+        // NUEVO: En lugar de usar shuffle() puro, ordenamos y separamos instituciones
+        // para que en las primeras rondas no se enfrenten compañeros de equipo.
+        $competidoresOrdenados = $this->ordenarPorPesoYGrado($competidores);
+        $arreglo = $this->intercalarInstituciones($competidoresOrdenados)->values();
+        
         $n = $arreglo->count();
         $posicion = 1;
 
@@ -176,7 +171,12 @@ class BracketGenerator
             }
         }
 
-        $rest = $rest->shuffle();
+        // NUEVO: Algoritmo de ordenamiento e intercalado en lugar de un simple shuffle()
+        // 1. Ordenar por peso y grado
+        $restOrdenado = $this->ordenarPorPesoYGrado($rest);
+        // 2. Intercalar para separar instituciones
+        $rest = $this->intercalarInstituciones($restOrdenado);
+
         $i = 1;
         foreach ($rest as $competidor) {
             while (isset($posiciones[$i])) {
@@ -246,7 +246,6 @@ class BracketGenerator
                 ]);
 
                 // LÓGICA DE TRANSPORTE AUTOMÁTICO DE BYES
-                // Si el combate de la ronda anterior ya finalizó por ser BYE, movemos al ganador al nuevo combate
                 if ($combatesRondaAnterior[$idx1]->estado === 'finalizado') {
                     $combateNuevo->update(['competidor_rojo_id' => $combatesRondaAnterior[$idx1]->ganador_id]);
                 }
@@ -254,7 +253,7 @@ class BracketGenerator
                     $combateNuevo->update(['competidor_azul_id' => $combatesRondaAnterior[$idx2]->ganador_id]);
                 }
                 
-                // Si ambos lados resultan ser Byes concurrentes (muy raro pero posible matemáticamente), cerramos este también
+                // Si ambos lados resultan ser Byes concurrentes
                 if ($combateNuevo->competidor_rojo_id && !$combateNuevo->competidor_azul_id && $r < $totalRondas) {
                      // Podría marcarse como bye si tu flujo de avance lo requiere
                 }
@@ -290,4 +289,157 @@ class BracketGenerator
 
         return (int) pow(2, (int) ceil(log($n, 2)));
     }
+
+    // =========================================================================
+    // NUEVOS MÉTODOS DE ORDENAMIENTO (PESO, CINTA, INSTITUCIÓN)
+    // =========================================================================
+
+    private function ordenarPorPesoYGrado(Collection $competidores): Collection
+    {
+        return $competidores->sort(function ($a, $b) {
+            // 1. Cercanía por peso (prioridad máxima)
+            if ($a->peso != $b->peso) {
+                return $a->peso <=> $b->peso;
+            }
+            
+            // 2. Cercanía por grado/cinta
+            $gradoA = $this->obtenerValorGrado($a->grado ?? '');
+            $gradoB = $this->obtenerValorGrado($b->grado ?? '');
+            if ($gradoA != $gradoB) {
+                return $gradoA <=> $gradoB;
+            }
+
+            // 3. Fallback a institución para agruparlos temporalmente
+            return ($a->institucion_id ?? 0) <=> ($b->institucion_id ?? 0);
+        })->values();
+    }
+
+    private function intercalarInstituciones(Collection $competidores): Collection
+    {
+        // Agrupamos por institucion_id (si un competidor no tiene, se aísla con su propio ID)
+        $agrupados = $competidores->groupBy(function ($c) {
+            return $c->institucion_id ?? ('independiente_' . $c->id);
+        });
+
+        $resultado = collect();
+        $maximoDeCompetidoresEnUnaInstitucion = $agrupados->map->count()->max();
+
+        // Extraemos uno a uno de cada grupo (método serpentín)
+        // Esto separa físicamente en el array a los miembros de un mismo equipo
+        for ($i = 0; $i < $maximoDeCompetidoresEnUnaInstitucion; $i++) {
+            foreach ($agrupados as $grupo) {
+                if (isset($grupo[$i])) {
+                    $resultado->push($grupo[$i]);
+                }
+            }
+        }
+
+        return $resultado;
+    }
+
+    private function obtenerValorGrado(string $grado): int
+    {
+        $gradoNormalizado = strtolower(trim($grado));
+        
+        // Mapeo básico de cintas (puedes ajustar los nombres según los que uses en tu BD)
+        $mapeo = [
+            'blanca' => 1, 'blanco' => 1,
+            'amarilla' => 2, 'amarillo' => 2,
+            'naranja' => 3, 
+            'verde' => 4,
+            'azul' => 5,
+            'roja' => 6, 'rojo' => 6,
+            'rojinegra' => 7,
+            'negra' => 8, 'negro' => 8,
+        ];
+
+        return $mapeo[$gradoNormalizado] ?? 0; // 0 para grados no identificados
+    }
+    public function avanzarGanador(Combate $combate): void
+{
+    // 1. Validar que el combate realmente esté finalizado y tenga un ganador
+    if ($combate->estado !== 'finalizado' || !$combate->ganador_id) {
+        return;
+    }
+
+    // 2. Si no tiene un siguiente combate, significa que era la final de la categoría
+    if (!$combate->siguiente_combate_id) {
+        return; 
+    }
+
+    // 3. Buscar el combate de la siguiente ronda
+    $siguienteCombate = Combate::find($combate->siguiente_combate_id);
+
+    if ($siguienteCombate) {
+        // 4. Dependiendo de lo que guardó el generador, lo asignamos al lado correspondiente
+        if ($combate->lado_siguiente === 'rojo') {
+            $siguienteCombate->update([
+                'competidor_rojo_id' => $combate->ganador_id
+            ]);
+        } elseif ($combate->lado_siguiente === 'azul') {
+            $siguienteCombate->update([
+                'competidor_azul_id' => $combate->ganador_id
+            ]);
+        }
+    }
+}
+public function revisarCierreBracket(Bracket $bracket)
+{
+    // 1. Verificar si quedan combates pendientes en este bracket
+    $tieneCombatesPendientes = $bracket->combates()
+        ->whereIn('estado', ['pendiente', 'en_progreso', 'en_llamado'])
+        ->exists();
+    
+    if ($tieneCombatesPendientes) {
+        return; // Aún quedan peleas por resolver
+    }
+
+    // 2. Si ya no hay pendientes, cerramos el estado del bracket
+    $bracket->update(['estado' => 'finalizado']);
+
+    // Evitamos duplicar registros en posiciones_finales si ya se habían calculado antes
+    if (\App\Models\PosicionFinal::where('categoria_id', $bracket->categoria_id)->exists()) {
+        return;
+    }
+
+    // 3. Obtener el combate de la Gran Final (la ronda más alta, posición 1)
+    $granFinal = $bracket->combates()->orderBy('ronda', 'desc')->orderBy('posicion', 'asc')->first();
+
+    if ($granFinal && $granFinal->ganador_id) {
+        // 1° Lugar (Oro)
+        \App\Models\PosicionFinal::create([
+            'categoria_id'  => $bracket->categoria_id,
+            'competidor_id' => $granFinal->ganador_id,
+            'posicion'      => 1,
+            'medalla'       => 'oro',
+            'registrado_at' => now()
+        ]);
+
+        // 2° Lugar (Plata)
+        \App\Models\PosicionFinal::create([
+            'categoria_id'  => $bracket->categoria_id,
+            'competidor_id' => $granFinal->perdedor_id,
+            'posicion'      => 2,
+            'medalla'       => 'plata',
+            'registrado_at' => now()
+        ]);
+
+        // 3° Lugar(es) (Bronce) - Perdedores de la Semifinal (Ronda Final - 1)
+        $rondaSemifinal = $granFinal->ronda - 1;
+        $perdedoresSemifinal = $bracket->combates()
+            ->where('ronda', $rondaSemifinal)
+            ->whereNotNull('perdedor_id')
+            ->pluck('perdedor_id');
+
+        foreach ($perdedoresSemifinal as $competidorId) {
+            \App\Models\PosicionFinal::create([
+                'categoria_id'  => $bracket->categoria_id,
+                'competidor_id' => $competidorId,
+                'posicion'      => 3,
+                'medalla'       => 'bronce',
+                'registrado_at' => now()
+            ]);
+        }
+    }
+}
 }
